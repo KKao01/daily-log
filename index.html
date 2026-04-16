@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我把全部都給你 不留一點餘地</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+  :root {
+    --bg:#0a0c0f; --bg2:#111418; --bg3:#181c22;
+    --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.12);
+    --cyan:#22d3ee; --cyan-dim:rgba(34,211,238,0.15);
+    --green:#4ade80; --green-dim:rgba(74,222,128,0.15);
+    --yellow:#fbbf24; --yellow-dim:rgba(251,191,36,0.15);
+    --red:#f87171; --red-dim:rgba(248,113,113,0.15);
+    --text:#e2e8f0; --text-2:#94a3b8; --text-3:#475569;
+    --font:'Space Grotesk',sans-serif; --mono:'JetBrains Mono',monospace;
+  }
+  body { font-family:var(--font); background:var(--bg); color:var(--text); min-height:100vh; padding:0 0 60px; }
+  body::before { content:''; position:fixed; inset:0; background-image:linear-gradient(rgba(34,211,238,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,0.03) 1px,transparent 1px); background-size:40px 40px; pointer-events:none; z-index:0; }
+  .header { border-bottom:1px solid var(--border); padding:16px 40px; display:flex; align-items:center; justify-content:space-between; background:var(--bg); position:sticky; top:0; z-index:10; }
+  .header-left { display:flex; align-items:center; gap:12px; }
+  .logo-icon { width:36px; height:36px; background:var(--cyan-dim); border:1px solid rgba(34,211,238,0.3); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+  .header-title { font-size:18px; font-weight:600; }
+  .header-subs { display:flex; flex-direction:column; gap:3px; margin-top:3px; }
+  .header-sub-item { font-size:11px; color:var(--text-3); font-family:var(--mono); display:flex; align-items:center; gap:5px; }
+  .header-sub-item::before { content:''; display:inline-block; width:5px; height:5px; border-radius:50%; background:var(--cyan); opacity:0.5; flex-shrink:0; }
+  .header-sub-name { display:inline-block; min-width:52px; }
+  .header-right { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+  .header-badge { background:var(--cyan-dim); border:1px solid rgba(34,211,238,0.25); color:var(--cyan); padding:4px 12px; border-radius:20px; font-size:12px; font-family:var(--mono); }
+  .update-time { font-size:11px; color:var(--text-3); font-family:var(--mono); }
+  .refresh-btn { background:transparent; border:1px solid var(--border2); color:var(--text-3); padding:4px 14px; border-radius:20px; font-size:11px; font-family:var(--mono); cursor:pointer; transition:all 0.2s; }
+  .refresh-btn:hover { border-color:var(--cyan); color:var(--cyan); }
+  #loading { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:60vh; gap:16px; position:relative; z-index:1; }
+  .spinner { width:40px; height:40px; border:2px solid var(--border2); border-top-color:var(--cyan); border-radius:50%; animation:spin 0.8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loading-text { font-size:13px; color:var(--text-3); font-family:var(--mono); }
+  #error-box { display:none; margin:40px; background:var(--red-dim); border:1px solid rgba(248,113,113,0.3); border-radius:16px; padding:24px; position:relative; z-index:1; }
+  .error-title { font-size:16px; font-weight:600; color:var(--red); margin-bottom:8px; }
+  .error-msg { font-size:13px; color:var(--text-2); font-family:var(--mono); line-height:1.7; white-space:pre-line; }
+  #main-content { display:none; position:relative; z-index:1; }
+  .hero { padding:48px 40px 32px; text-align:center; }
+  .hero-label { font-size:12px; color:var(--text-3); text-transform:uppercase; letter-spacing:2px; font-family:var(--mono); margin-bottom:12px; }
+  .hero-value { font-size:64px; font-weight:700; font-family:var(--mono); line-height:1; letter-spacing:-2px; }
+  .hero-value .accent { color:var(--cyan); }
+  .hero-value .small { font-size:24px; color:var(--text-2); }
+  .hero-change { margin-top:10px; display:inline-flex; align-items:center; gap:6px; background:var(--green-dim); border:1px solid rgba(74,222,128,0.2); color:var(--green); padding:6px 16px; border-radius:20px; font-family:var(--mono); font-size:14px; font-weight:600; }
+  .info-pills { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:24px; }
+  .pill { background:var(--bg3); border:1px solid var(--border); border-radius:20px; padding:6px 16px; font-size:12px; color:var(--text-2); font-family:var(--mono); }
+  .pill strong { color:var(--text); }
+  .section { padding:0 40px; margin-top:40px; position:relative; z-index:1; }
+  .section-title { font-size:12px; text-transform:uppercase; letter-spacing:2px; color:var(--text-3); font-family:var(--mono); margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+  .section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+  .cards-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  .card { background:var(--bg2); border:1px solid var(--border); border-radius:16px; padding:20px; position:relative; overflow:hidden; transition:border-color 0.2s; }
+  .card:hover { border-color:var(--border2); }
+  .card-label { font-size:11px; color:var(--text-3); text-transform:uppercase; letter-spacing:1.5px; font-family:var(--mono); margin-bottom:8px; }
+  .card-value { font-size:28px; font-weight:700; font-family:var(--mono); color:var(--text); line-height:1; margin-bottom:6px; }
+  .card-sub { font-size:12px; color:var(--text-3); font-family:var(--mono); }
+  .card-badge { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:600; font-family:var(--mono); margin-top:8px; }
+  .badge-green { background:var(--green-dim); color:var(--green); border:1px solid rgba(74,222,128,0.2); }
+  .badge-cyan  { background:var(--cyan-dim);  color:var(--cyan);  border:1px solid rgba(34,211,238,0.2); }
+  .badge-yellow{ background:var(--yellow-dim);color:var(--yellow);border:1px solid rgba(251,191,36,0.2); }
+  .card-accent-line { position:absolute; bottom:0; left:0; right:0; height:2px; border-radius:0 0 16px 16px; }
+  .accent-cyan   { background:linear-gradient(90deg,transparent,var(--cyan),transparent); }
+  .accent-green  { background:linear-gradient(90deg,transparent,var(--green),transparent); }
+  .accent-yellow { background:linear-gradient(90deg,transparent,var(--yellow),transparent); }
+  .two-col { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .apr-card { background:var(--bg2); border:1px solid var(--border); border-radius:16px; padding:24px; }
+  .apr-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; }
+  .apr-value { font-size:40px; font-weight:700; font-family:var(--mono); color:var(--yellow); }
+  .progress-track { height:8px; background:rgba(255,255,255,0.06); border-radius:4px; position:relative; margin:16px 0 8px; }
+  .progress-fill { height:100%; border-radius:4px; background:linear-gradient(90deg,var(--green),var(--yellow)); transition:width 1s ease; }
+  .progress-labels { display:flex; justify-content:space-between; font-size:10px; color:var(--text-3); font-family:var(--mono); }
+  .progress-marker { position:absolute; top:-16px; transform:translateX(-50%); font-size:9px; color:var(--yellow); font-family:var(--mono); white-space:nowrap; }
+  .deposits-list { display:flex; flex-direction:column; gap:12px; }
+  .deposit-item { background:var(--bg2); border:1px solid var(--border); border-left:3px solid var(--cyan); border-radius:0 12px 12px 0; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; }
+  .deposit-date { font-size:12px; color:var(--text-3); font-family:var(--mono); }
+  .deposit-label { font-size:14px; font-weight:600; color:var(--text); margin-top:2px; }
+  .deposit-amount { font-size:18px; font-weight:700; font-family:var(--mono); color:var(--cyan); }
+  .chart-card { background:var(--bg2); border:1px solid var(--border); border-radius:16px; padding:24px; }
+  .chart-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+  .chart-title { font-size:14px; font-weight:600; color:var(--text); }
+  .chart-legend { display:flex; gap:16px; font-size:11px; font-family:var(--mono); color:var(--text-2); }
+  .legend-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; }
+  @media(max-width:700px) {
+    .two-col{grid-template-columns:1fr;} .hero-value{font-size:42px;}
+    .section,.header{padding-left:20px;padding-right:20px;} .hero{padding-left:20px;padding-right:20px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo-icon">💎</div>
+    <div>
+      <div class="header-title">我把全部都給你 不留一點餘地</div>
+      <div class="header-subs">
+        <span class="header-sub-item"><span class="header-sub-name">KKAO</span>&nbsp;·&nbsp; Binance UID: 269421768</span>
+        <span class="header-sub-item"><span class="header-sub-name">Jeffrey</span>&nbsp;·&nbsp; Binance UID: 764235370</span>
+      </div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="update-time" id="update-time"></div>
+    <div class="header-badge" id="days-badge">載入中...</div>
+    <button class="refresh-btn" onclick="loadData()">↺ 重新整理</button>
+  </div>
+</div>
+
+<div id="loading"><div class="spinner"></div><div class="loading-text">正在讀取最新資料...</div></div>
+<div id="error-box">
+  <div class="error-title">⚠ 無法讀取資料</div>
+  <div class="error-msg" id="error-msg"></div>
+</div>
+
+<div id="main-content">
+  <div class="hero">
+    <div class="hero-label">當前資產部位</div>
+    <div class="hero-value"><span class="accent">$</span><span id="hero-assets">--</span> <span class="small">U</span></div>
+    <div class="hero-change">↑ <span id="hero-profit">--</span> U 總獲利</div>
+    <div class="info-pills">
+      <div class="pill">總投入 <strong id="pill-invested">--</strong></div>
+      <div class="pill">起始日 <strong id="pill-start">--</strong></div>
+      <div class="pill">最後更新 <strong id="pill-last">--</strong></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title">核心指標</div>
+    <div class="cards-grid">
+      <div class="card"><div class="card-label">總獲利</div><div class="card-value" id="card-profit">--</div><div class="card-sub">USDT</div><div class="card-badge badge-green">↑ 持續增長</div><div class="card-accent-line accent-green"></div></div>
+      <div class="card"><div class="card-label">獲利 %</div><div class="card-value" id="card-pct">--%</div><div class="card-sub">相對總投入</div><div class="card-badge badge-cyan">穩定獲利</div><div class="card-accent-line accent-cyan"></div></div>
+      <div class="card"><div class="card-label">日均獲利</div><div class="card-value" id="card-daily">--</div><div class="card-sub">U / 天</div><div class="card-badge badge-cyan" id="card-daily-badge">-- 天均值</div><div class="card-accent-line accent-cyan"></div></div>
+      <div class="card"><div class="card-label">月預估獲利</div><div class="card-value" id="card-monthly">~--</div><div class="card-sub">U / 月（依日均估算）</div><div class="card-badge badge-yellow">預估值</div><div class="card-accent-line accent-yellow"></div></div>
+    </div>
+  </div>
+  <div class="section" style="margin-top:24px;">
+    <div class="two-col">
+      <div class="apr-card">
+        <div class="apr-header">
+          <div><div class="card-label">當前年化報酬率（APR）</div><div class="apr-value" id="apr-value">--%</div></div>
+          <div class="card-badge badge-yellow">正常區間</div>
+        </div>
+        <div class="progress-track"><span class="progress-marker" id="apr-marker">--%</span><div class="progress-fill" id="apr-fill" style="width:0%"></div></div>
+        <div class="progress-labels"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+        <div style="margin-top:16px;font-size:12px;color:var(--text-3);font-family:var(--mono);line-height:1.8;" id="apr-minmax"></div>
+      </div>
+      <div>
+        <div class="card-label" style="margin-bottom:12px;font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-3);font-family:var(--mono);">入金紀錄</div>
+        <div class="deposits-list" id="deposits-list"></div>
+      </div>
+    </div>
+  </div>
+  <div class="section" style="margin-top:24px;">
+    <div class="section-title">資產成長曲線</div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div class="chart-title">資產部位 vs 累計獲利</div>
+        <div class="chart-legend"><span><span class="legend-dot" style="background:#22d3ee;"></span>資產部位</span><span><span class="legend-dot" style="background:#4ade80;"></span>累計獲利</span></div>
+      </div>
+      <div style="position:relative;width:100%;height:300px;"><canvas id="mainChart" role="img" aria-label="資產成長折線圖">資產與獲利成長趨勢</canvas></div>
+    </div>
+  </div>
+  <div class="section" style="margin-top:24px;">
+    <div class="section-title">每日差異</div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div class="chart-title">每日漲跌（U）</div>
+        <div class="chart-legend"><span><span class="legend-dot" style="background:#4ade80;"></span>每日增益</span><span><span class="legend-dot" style="background:#fbbf24;"></span>高峰（>50U）</span></div>
+      </div>
+      <div style="position:relative;width:100%;height:240px;"><canvas id="dailyChart" role="img" aria-label="每日獲利柱狀圖">每日獲利分佈</canvas></div>
+    </div>
+  </div>
+  <div style="text-align:center;margin-top:48px;font-size:11px;color:var(--text-3);font-family:var(--mono);position:relative;z-index:1;" id="footer-text"></div>
+</div>
+
+<script>
+const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQtcuQfKX8lCJ1XYDK1nE5KY1n6lKQlzGSXRcnKO3LLg6AvNHsjdPEJVkkLVxQSxB7VLStHgZI0rI7G/pub?gid=0&single=true&output=csv';
+const COL = { date:0, bal:1, chg:2, ttl:3, pct:4, apr:5, io:6, days:7 };
+let mainChartInst = null, dailyChartInst = null;
+
+function parseCSV(text) {
+  return text.trim().split('\n').map(line => {
+    const cols=[]; let cur='', inQ=false;
+    for (let i=0;i<line.length;i++) {
+      if(line[i]==='"'){inQ=!inQ;}
+      else if(line[i]===','&&!inQ){cols.push(cur.trim());cur='';}
+      else{cur+=line[i];}
+    }
+    cols.push(cur.trim()); return cols;
+  });
+}
+function toNum(s) {
+  if(s==null||s==='') return null;
+  const n=parseFloat(String(s).replace(/[^0-9.\-]/g,''));
+  return isNaN(n)?null:n;
+}
+function toPct(s) {
+  if(s==null||s==='') return null;
+  const str=String(s);
+  if(str.includes('%')){const n=parseFloat(str.replace('%',''));return isNaN(n)?null:n/100;}
+  const n=parseFloat(str);return isNaN(n)?null:n;
+}
+
+async function loadData() {
+  document.getElementById('loading').style.display='flex';
+  document.getElementById('main-content').style.display='none';
+  document.getElementById('error-box').style.display='none';
+  try {
+    const res=await fetch(CSV_URL+'&t='+Date.now());
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    render(parseCSV(await res.text()));
+  } catch(e) {
+    document.getElementById('loading').style.display='none';
+    document.getElementById('error-box').style.display='block';
+    document.getElementById('error-msg').textContent='讀取失敗：'+e.message+'\n\n⚠️ 注意：此檔案必須用瀏覽器直接開啟（下載後雙擊），不能在 Claude 預覽中讀取外部資料。';
+  }
+}
+
+function render(rows) {
+  const dataRows=[],deposits=[];
+  let maxAPR=-Infinity,minAPR=Infinity,maxAPRDate='',minAPRDate='';
+  for(let i=1;i<rows.length;i++){
+    const r=rows[i];
+    const date=r[COL.date]?r[COL.date].trim():'';
+    const bal=toNum(r[COL.bal]);
+    if(!date||bal===null) continue;
+    const row={date,bal,chg:toNum(r[COL.chg]),ttl:toNum(r[COL.ttl]),pct:toPct(r[COL.pct]),apr:toPct(r[COL.apr]),io:toNum(r[COL.io]),days:toNum(r[COL.days])};
+    dataRows.push(row);
+    if(row.io&&row.io>0) deposits.push({date,amount:row.io});
+    if(row.apr!==null){const a=row.apr*100;if(a>maxAPR){maxAPR=a;maxAPRDate=date;}if(a<minAPR&&a>0){minAPR=a;minAPRDate=date;}}
+  }
+  if(dataRows.length===0){document.getElementById('loading').style.display='none';document.getElementById('error-box').style.display='block';document.getElementById('error-msg').textContent='試算表沒有資料，請先填入第一筆。';return;}
+  const last=dataRows[dataRows.length-1],first=dataRows[0];
+  const totalInvested=deposits.reduce((s,d)=>s+d.amount,0);
+  const totalDays=last.days||dataRows.length;
+  const totalProfit=last.ttl||0;
+  const dailyAvg=totalDays>0?totalProfit/totalDays:0;
+  const fmt=(n,d=2)=>n!=null?n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'--';
+  const fmt0=n=>n!=null?Math.round(n).toLocaleString('en-US'):'--';
+
+  document.getElementById('hero-assets').textContent=fmt(last.bal);
+  document.getElementById('hero-profit').textContent=fmt(totalProfit);
+  document.getElementById('pill-invested').textContent=fmt0(totalInvested)+' U';
+  document.getElementById('pill-start').textContent=first.date;
+  document.getElementById('pill-last').textContent=last.date;
+  document.getElementById('days-badge').textContent='⏱ 已運行 '+totalDays+' 天';
+  document.getElementById('card-profit').textContent=fmt(totalProfit);
+  document.getElementById('card-pct').textContent=last.pct!=null?(last.pct*100).toFixed(2)+'%':'--%';
+  document.getElementById('card-daily').textContent=dailyAvg.toFixed(1);
+  document.getElementById('card-daily-badge').textContent=totalDays+' 天均值';
+  document.getElementById('card-monthly').textContent='~'+fmt0(dailyAvg*30);
+  const curAPR=last.apr!=null?last.apr*100:0;
+  document.getElementById('apr-value').textContent=curAPR.toFixed(2)+'%';
+  const pctBar=Math.min(curAPR,100);
+  document.getElementById('apr-fill').style.width=pctBar+'%';
+  document.getElementById('apr-marker').textContent=curAPR.toFixed(1)+'%';
+  document.getElementById('apr-marker').style.left=pctBar+'%';
+  if(maxAPR>-Infinity&&minAPR<Infinity)
+    document.getElementById('apr-minmax').innerHTML=`歷史最高 APR：<span style="color:var(--green)">${maxAPR.toFixed(2)}%</span>（${maxAPRDate}）<br>歷史最低 APR：<span style="color:var(--yellow)">${minAPR.toFixed(2)}%</span>（${minAPRDate}）`;
+  const dl=document.getElementById('deposits-list');
+  dl.innerHTML=deposits.map((d,i)=>`<div class="deposit-item"><div><div class="deposit-date">${d.date}</div><div class="deposit-label">第 ${i+1} 筆入金</div></div><div class="deposit-amount">+${d.amount.toLocaleString()} U</div></div>`).join('');
+  dl.innerHTML+=`<div class="deposit-item" style="border-left-color:var(--yellow);"><div><div class="deposit-date">合計</div><div class="deposit-label">總投入本金</div></div><div class="deposit-amount" style="color:var(--yellow)">${fmt0(totalInvested)} U</div></div>`;
+
+  const labels=dataRows.map(r=>r.date.slice(5));
+  const balData=dataRows.map(r=>r.bal);
+  const ttlData=dataRows.map(r=>r.ttl);
+  const chgData=dataRows.map(r=>r.chg);
+  const tt={backgroundColor:'#181c22',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,titleColor:'#94a3b8',bodyColor:'#e2e8f0',padding:12};
+
+  if(mainChartInst) mainChartInst.destroy();
+  mainChartInst=new Chart(document.getElementById('mainChart'),{type:'line',data:{labels,datasets:[
+    {label:'資產部位',data:balData,borderColor:'#22d3ee',backgroundColor:'rgba(34,211,238,0.06)',borderWidth:2,fill:true,tension:0.4,pointRadius:0,pointHoverRadius:5,yAxisID:'y'},
+    {label:'累計獲利',data:ttlData,borderColor:'#4ade80',backgroundColor:'rgba(74,222,128,0.05)',borderWidth:2,fill:false,tension:0.4,pointRadius:0,pointHoverRadius:5,yAxisID:'y1',borderDash:[4,3]}
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:ctx=>` ${ctx.dataset.label}: ${ctx.parsed.y!=null?ctx.parsed.y.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'--'} U`}}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#475569',font:{family:'JetBrains Mono',size:10},maxTicksLimit:15,maxRotation:45}},y:{position:'left',grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#475569',font:{family:'JetBrains Mono',size:10},callback:v=>'$'+v.toLocaleString()}},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{color:'#4ade80',font:{family:'JetBrains Mono',size:10},callback:v=>'+'+v}}}}});
+
+  if(dailyChartInst) dailyChartInst.destroy();
+  dailyChartInst=new Chart(document.getElementById('dailyChart'),{type:'bar',data:{labels,datasets:[{label:'每日差異',data:chgData,backgroundColor:chgData.map(v=>v>50?'rgba(251,191,36,0.7)':v<0?'rgba(248,113,113,0.6)':'rgba(74,222,128,0.6)'),borderColor:chgData.map(v=>v>50?'#fbbf24':v<0?'#f87171':'#4ade80'),borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:ctx=>` 當日差異: ${ctx.parsed.y!=null?(ctx.parsed.y>=0?'+':'')+ctx.parsed.y.toFixed(1):'--'} U`}}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#475569',font:{family:'JetBrains Mono',size:10},maxTicksLimit:15,maxRotation:45}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#475569',font:{family:'JetBrains Mono',size:10},callback:v=>(v>=0?'+':'')+v+' U'}}}}});
+
+  document.getElementById('loading').style.display='none';
+  document.getElementById('main-content').style.display='block';
+  document.getElementById('update-time').textContent='更新於 '+new Date().toLocaleTimeString('zh-TW');
+  document.getElementById('footer-text').textContent=`我把全部都給你 不留一點餘地 · 資料截至 ${last.date} · 運行 ${totalDays} 天`;
+}
+
+loadData();
+</script>
+</body>
+</html>
